@@ -1,0 +1,356 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+import java.io.*;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.Scanner;
+
+public class BasicFoodDeliverySystem {
+    static final String[] ORDER_STATUS = {"Preparing", "On the way", "Delivered"};
+    static final double DELIVERY_FEE_PER_KM = 50.0;
+
+    static String[][][] menus = {
+        {
+            {"Karachi Biryani House"},
+            {"Chicken Biryani", "350.0", "30"},
+            {"Mutton Biryani", "500.0", "40"},
+            {"Special Beef Biryani", "450.0", "35"}
+        },
+        {
+            {"Beef Biryani House"},
+            {"Beef Biryani", "400.0", "40"},
+            {"Beef Qorma", "500.0", "45"},
+            {"Beef Kebab Platter", "550.0", "50"}
+        },
+        {
+            {"Peshawar Chapli Kabab"},
+            {"Chapli Kabab", "250.0", "25"},
+            {"Beef Chapli Kabab", "300.0", "30"},
+            {"Special Chapli Kabab", "350.0", "35"}
+        },
+        {
+            {"Lahore Nihari House"},
+            {"Chicken Nihari", "300.0", "40"},
+            {"Beef Nihari", "400.0", "50"},
+            {"Special Nihari", "500.0", "60"}
+        },
+        {
+            {"Quetta Sajji Spot"},
+            {"Chicken Sajji", "700.0", "60"},
+            {"Mutton Sajji", "1500.0", "90"},
+            {"Special Sajji", "2000.0", "120"}
+        },
+        {
+            {"Sindhi Curry Delight"},
+            {"Sindhi Biryani", "400.0", "35"},
+            {"Sindhi Curry", "350.0", "30"},
+            {"Special Sindhi Mix", "450.0", "40"}
+        }
+    };
+
+    static final String ORDERS_FILE = "orders_and_ratings.txt";
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+
+        initializeFile(ORDERS_FILE);
+
+        while (true) {
+            clear();
+            System.out.println("Welcome to Basic Food Delivery System");
+            System.out.println("1. Customer");
+            System.out.println("2. Restaurant Owner");
+            System.out.println("3. Delivery Driver");
+            System.out.println("4. Exit");
+            System.out.print("Choose your role: ");
+            int role = Integer.parseInt(sc.nextLine());
+
+            if (role == 1) customerMenu(sc);
+            else if (role == 2) ownerMenu(sc);
+            else if (role == 3) driverMenu(sc);
+            else if (role == 4) {
+                System.out.println("Exiting the system. Goodbye!");
+                break;
+            } else {
+                System.out.println("Invalid choice. Try again.");
+            }
+        }
+    }
+
+    static void initializeFile(String fileName) {
+        File file = new File(fileName);
+        if (!file.exists()) {
+            try {
+                if (file.createNewFile()) {
+                    System.out.println("File created successfully: " + fileName);
+                } else {
+                    System.out.println("File already exists: " + fileName);
+                }
+            } catch (IOException e) {
+                System.out.println("Error creating file: " + e.getMessage());
+            }
+        }
+    }
+
+    static void customerMenu(Scanner sc) {
+        while (true) {
+            clear();
+            System.out.println("Customer Menu:");
+            System.out.println("1. Browse Menu");
+            System.out.println("2. Place Order");
+            System.out.println("3. Track Orders");
+            System.out.println("4. Back");
+            System.out.print("Choose an option: ");
+            int choice = Integer.parseInt(sc.nextLine());
+
+            if (choice == 1) browseMenu();
+            else if (choice == 2) placeOrder(sc);
+            else if (choice == 3) trackOrders(sc);
+            else if (choice == 4) return;
+            else System.out.println("Invalid choice. Try again.");
+            pause(sc);
+        }
+    }
+
+    static void ownerMenu(Scanner sc) {
+        System.out.println("Select your restaurant:");
+        for (int i = 0; i < menus.length; i++) {
+            System.out.printf("%d. %s%n", i + 1, menus[i][0][0]);
+        }
+        System.out.print("Enter your restaurant number: ");
+        int restaurantIndex = Integer.parseInt(sc.nextLine()) - 1;
+
+        if (restaurantIndex < 0 || restaurantIndex >= menus.length) {
+            System.out.println("Invalid restaurant selected.");
+            pause(sc);
+            return;
+        }
+
+        while (true) {
+            clear();
+            System.out.println("Restaurant Owner Menu:");
+            System.out.println("1. View Menu");
+            System.out.println("2. Update Menu");
+            System.out.println("3. View Ratings");
+            System.out.println("4. Back");
+            System.out.print("Choose an option: ");
+            int choice = Integer.parseInt(sc.nextLine());
+
+            if (choice == 1) viewRestaurantMenu(restaurantIndex);
+            else if (choice == 2) updateMenu(sc, restaurantIndex);
+            else if (choice == 3) viewRatings(menus[restaurantIndex][0][0]);
+            else if (choice == 4) return;
+            else System.out.println("Invalid choice. Try again.");
+            pause(sc);
+        }
+    }
+
+    static void driverMenu(Scanner sc) {
+        System.out.println("Driver functionality is limited in this version.");
+        pause(sc);
+    }
+
+    static void browseMenu() {
+        System.out.println("Available Menus:");
+        for (String[][] restaurant : menus) {
+            String restaurantName = restaurant[0][0];
+            System.out.printf("Restaurant: %s%n", restaurantName);
+            for (int i = 1; i < restaurant.length; i++) {
+                System.out.printf("\tItem: %s | Price: PKR %s | Prep Time: %s minutes%n",
+                        restaurant[i][0], restaurant[i][1], restaurant[i][2]);
+            }
+        }
+    }
+
+    static void placeOrder(Scanner sc) {
+        System.out.print("Enter your name: ");
+        String customerName = sc.nextLine();
+
+        System.out.println("Available Restaurants:");
+        for (int i = 0; i < menus.length; i++) {
+            System.out.printf("%d. %s%n", i + 1, menus[i][0][0]);
+        }
+        System.out.print("Choose a restaurant by number: ");
+        int restaurantIndex = Integer.parseInt(sc.nextLine()) - 1;
+
+        if (restaurantIndex < 0 || restaurantIndex >= menus.length) {
+            System.out.println("Invalid choice.");
+            return;
+        }
+
+        String restaurantName = menus[restaurantIndex][0][0];
+        ArrayList<String[]> itemsSelected = new ArrayList<>();
+        double totalCost = 0;
+
+        while (true) {
+            System.out.println("Available Items:");
+            for (int i = 1; i < menus[restaurantIndex].length; i++) {
+                System.out.printf("%d. %s - PKR %s | Prep Time: %s minutes%n",
+                        i, menus[restaurantIndex][i][0], menus[restaurantIndex][i][1], menus[restaurantIndex][i][2]);
+            }
+
+            System.out.print("Choose an item by number: ");
+            int itemIndex = Integer.parseInt(sc.nextLine());
+
+            if (itemIndex < 1 || itemIndex >= menus[restaurantIndex].length) {
+                System.out.println("Invalid choice.");
+                return;
+            }
+
+            itemsSelected.add(menus[restaurantIndex][itemIndex]);
+            totalCost += Double.parseDouble(menus[restaurantIndex][itemIndex][1]);
+
+            System.out.print("Do you want to add another item? (yes/no): ");
+            String choice = sc.nextLine();
+            if (!choice.equalsIgnoreCase("yes")) {
+                break;
+            }
+        }
+
+        System.out.print("Enter delivery distance in km: ");
+        double distance = Double.parseDouble(sc.nextLine());
+        totalCost += (distance * DELIVERY_FEE_PER_KM);
+
+        int preparationTime = Integer.parseInt(menus[restaurantIndex][1][2]);
+        double averageSpeed = 40.0;
+        int deliveryTime = (int) Math.ceil((distance / averageSpeed) * 60);
+
+        int totalTime = preparationTime + deliveryTime;
+
+        saveOrderToFile(customerName, restaurantName, itemsSelected, totalCost);
+
+        System.out.printf("Order placed successfully! Total: PKR %.2f%n", totalCost);
+        System.out.printf("Your food will be ready in %d minutes, and the rider will take approximately %d minutes.%n", preparationTime, deliveryTime);
+        System.out.printf("Estimated delivery time: %d minutes.%n", totalTime);
+    }
+
+    static void saveOrderToFile(String customerName, String restaurantName, ArrayList<String[]> items, double totalCost) {
+        String timestamp = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
+
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(ORDERS_FILE, true))) {
+            StringBuilder itemDetails = new StringBuilder();
+            for (String[] item : items) {
+                itemDetails.append(item[0]).append(";");
+            }
+            writer.write(customerName + "," + restaurantName + "," + itemDetails + "," + ORDER_STATUS[0] + "," + totalCost + "," + timestamp + "," + timestamp);
+            writer.newLine();
+        } catch (IOException e) {
+            System.out.println("Error saving order: " + e.getMessage());
+        }
+    }
+
+    static void viewRestaurantMenu(int restaurantIndex) {
+        String restaurantName = menus[restaurantIndex][0][0];
+        System.out.printf("Menu for %s:%n", restaurantName);
+        for (int i = 1; i < menus[restaurantIndex].length; i++) {
+            System.out.printf("\t%s | PKR %s | Prep Time: %s minutes%n",
+                    menus[restaurantIndex][i][0], menus[restaurantIndex][i][1], menus[restaurantIndex][i][2]);
+        }
+    }
+
+    static void updateMenu(Scanner sc, int restaurantIndex) {
+        System.out.println("1. Add a new menu item");
+        System.out.println("2. Remove an existing menu item");
+        System.out.print("Choose an option: ");
+        int choice = Integer.parseInt(sc.nextLine());
+
+        if (choice == 1) {
+            System.out.print("Enter item name: ");
+            String name = sc.nextLine();
+            System.out.print("Enter item price: ");
+            String price = sc.nextLine();
+            System.out.print("Enter preparation time in minutes: ");
+            String prepTime = sc.nextLine();
+
+            String[][] updatedMenu = new String[menus[restaurantIndex].length + 1][3];
+            System.arraycopy(menus[restaurantIndex], 0, updatedMenu, 0, menus[restaurantIndex].length);
+            updatedMenu[menus[restaurantIndex].length] = new String[]{name, price, prepTime};
+            menus[restaurantIndex] = updatedMenu;
+
+            System.out.println("Item added successfully!");
+        } else if (choice == 2) {
+            System.out.println("Select an item to remove:");
+            for (int i = 1; i < menus[restaurantIndex].length; i++) {
+                System.out.printf("%d. %s%n", i, menus[restaurantIndex][i][0]);
+            }
+            System.out.print("Enter item number to remove: ");
+            int itemIndex = Integer.parseInt(sc.nextLine());
+
+            if (itemIndex < 1 || itemIndex >= menus[restaurantIndex].length) {
+                System.out.println("Invalid choice.");
+                return;
+            }
+
+            String[][] updatedMenu = new String[menus[restaurantIndex].length - 1][3];
+            for (int i = 0, j = 0; i < menus[restaurantIndex].length; i++) {
+                if (i != itemIndex) {
+                    updatedMenu[j++] = menus[restaurantIndex][i];
+                }
+            }
+            menus[restaurantIndex] = updatedMenu;
+
+            System.out.println("Item removed successfully!");
+        } else {
+            System.out.println("Invalid choice.");
+        }
+    }
+
+    static void viewRatings(String restaurantName) {
+        System.out.printf("Ratings for %s:%n", restaurantName);
+        boolean found = false;
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(ORDERS_FILE))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String[] data = line.split(",");
+                if (data[0].equals("Rating") && data[1].equalsIgnoreCase(restaurantName)) {
+                    found = true;
+                    System.out.printf("Rating: %s | Date: %s%n", data[2], data[3]);
+                }
+            }
+        } catch (IOException e) {
+            System.out.println("Error reading ratings: " + e.getMessage());
+        }
+
+        if (!found) {
+            System.out.println("No ratings found for this restaurant.");
+        }
+    }
+
+    static void trackOrders(Scanner sc) {
+        System.out.print("Enter your name to track orders: ");
+        String customerName = sc.nextLine();
+
+        boolean found = false;
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(ORDERS_FILE))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String[] orderDetails = line.split(",");
+                if (orderDetails[0].equalsIgnoreCase(customerName)) {
+                    found = true;
+                    System.out.printf("Restaurant: %s | Items: %s | Status: %s | Placed At: %s | Last Updated: %s | Total Cost: PKR %s%n",
+                            orderDetails[1], orderDetails[2], orderDetails[3], orderDetails[5], orderDetails[6], orderDetails[4]);
+                }
+            }
+        } catch (IOException e) {
+            System.out.println("Error reading orders: " + e.getMessage());
+        }
+
+        if (!found) {
+            System.out.println("No orders found for the given name.");
+        }
+    }
+
+    
+
+    static void pause(Scanner sc) {
+        System.out.print("Press Enter to continue...");
+        sc.nextLine();
+    }
+
+    static void clear() {
+        System.out.print("\033[H\033[2J");
+        System.out.flush();
+    }
